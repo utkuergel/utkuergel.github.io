@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YKS Soru Takip ve Zor Soru Kasası</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#f4f5f7', // Göz yormayan kirli beyaz/gri
+                        card: '#ffffff',
+                        primary: '#4f46e5',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f5f7;
+            color: #1e293b;
+        }
+
+        /* Temiz scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Slayt Animasyonları */
+        .slide-fade {
+            animation-name: fade;
+            animation-duration: 0.8s;
+        }
+        @keyframes fade {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        /* Modal Animasyon */
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-active > div {
+            animation: modalPop 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-indigo-50 text-primary flex items-center justify-center border border-indigo-100">
+                    <i class="fa-solid fa-book-bookmark text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-800 tracking-tight">YKS Soru Takip</h1>
+                    <p class="text-xs text-slate-500 font-medium">Zor Soru Kasası</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <button onclick="exportData()" class="px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200" title="Verileri Yedekle">
+                    <i class="fa-solid fa-download"></i> <span class="hidden sm:inline ml-1">İndir</span>
+                </button>
+                <button onclick="document.getElementById('importFile').click()" class="px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200" title="Yedek Yükle">
+                    <i class="fa-solid fa-upload"></i> <span class="hidden sm:inline ml-1">Yükle</span>
+                </button>
+                <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+                
+                <button onclick="openQuestionModal()" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold bg-primary hover:bg-indigo-700 text-white transition flex items-center justify-center gap-2 ml-2">
+                    <i class="fa-solid fa-plus"></i> Soru Ekle
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 lg:px-8 py-6 flex-1 flex flex-col gap-6">
+
+        <!-- Hero Slideshow (Haber Tarzı) -->
+        <section id="heroSlideshowSection" class="hidden">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="relative w-full h-[300px] md:h-[400px] bg-slate-100 flex items-center justify-center border-b border-slate-200" onclick="openCurrentSlideLightbox()">
+                    <!-- Görsel buraya JS ile enjekte edilecek -->
+                    <img id="slideImage" src="" alt="Slayt Görseli" class="max-h-full max-w-full object-contain cursor-pointer hover:scale-105 transition-transform duration-500 slide-fade">
+                    
+                    <!-- Yönlendirme Okları -->
+                    <button onclick="changeSlide(-1, event)" class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white shadow flex items-center justify-center text-slate-700 transition">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button onclick="changeSlide(1, event)" class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white shadow flex items-center justify-center text-slate-700 transition">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="p-4 md:p-5 flex justify-between items-center bg-white slide-fade">
+                    <div class="flex-1 pr-4">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="slideSubject" class="text-xs font-bold uppercase tracking-wider text-primary bg-indigo-50 px-2 py-0.5 rounded">DERS ADI</span>
+                            <span id="slideExamType" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">TYT</span>
+                        </div>
+                        <h3 id="slideTitle" class="font-bold text-lg text-slate-800 line-clamp-1">Soru Başlığı</h3>
+                        <p id="slideNotes" class="text-sm text-slate-500 mt-1 line-clamp-1 italic"></p>
+                    </div>
+                    <div class="flex-shrink-0 flex flex-col items-center justify-center">
+                        <div id="slideDifficulty" class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-white">
+                            3
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 font-semibold uppercase">Seviye</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filtreler -->
+        <section class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col md:flex-row items-center gap-3">
+            <div class="relative flex-1 w-full">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Başlık, not veya içerik ara..." 
+                       class="w-full bg-slate-50 border border-slate-200 focus:border-primary focus:bg-white text-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm outline-none transition">
+            </div>
+            
+            <div class="flex flex-wrap md:flex-nowrap items-center gap-2 w-full md:w-auto">
+                <select id="filterExam" onchange="updateFilterSubjects(); applyFilters();" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-primary flex-1 md:flex-none">
+                    <option value="ALL">Tüm Sınavlar</option>
+                    <option value="TYT">TYT</option>
+                    <option value="AYT">AYT</option>
+                </select>
+
+                <select id="filterSubject" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-primary flex-1 md:flex-none">
+                    <option value="ALL">Tüm Dersler</option>
+                    <!-- Dinamik doldurulacak -->
+                </select>
+
+                <select id="filterDifficulty" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-primary flex-1 md:flex-none">
+                    <option value="ALL">Zorluk</option>
+                    <option value="5">5 - Zorlayan Soru</option>
+                    <option value="4">4 - Deneme Sorusu</option>
+                    <option value="3">3 - ÖSYM Tarzı</option>
+                    <option value="2">2 - Dikkat Edilmesi Gereken</option>
+                    <option value="1">1 - Temel Soru</option>
+                </select>
+                
+                <select id="filterPublisher" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-primary flex-1 md:flex-none">
+                    <option value="ALL">Yayınevi</option>
+                    <option value="ÖSYM">ÖSYM</option>
+                    <option value="345 Yayınları">345 Yayınları</option>
+                    <option value="3D Yayınları">3D Yayınları</option>
+                    <option value="Acil Yayınları">Acil Yayınları</option>
+                    <option value="Apotemi Yayınları">Apotemi Yayınları</option>
+                    <option value="Barış Yayınları">Barış Yayınları</option>
+                    <option value="Bilgi Sarmal Yayınları">Bilgi Sarmal Yayınları</option>
+                    <option value="Kafa Dengi Yayınları">Kafa Dengi Yayınları</option>
+                    <option value="MEBİ">MEBİ</option>
+                    <option value="Miray Yayınları">Miray Yayınları</option>
+                    <option value="Orijinal Yayınları">Orijinal Yayınları</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Soru Grid -->
+        <div id="questionsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Sorular buraya JS ile eklenecek -->
+        </div>
+
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-16 text-center bg-white rounded-xl border border-slate-200 shadow-sm">
+            <i class="fa-regular fa-folder-open text-5xl text-slate-300 mb-4"></i>
+            <h3 class="text-lg font-semibold text-slate-700">Gösterilecek soru yok</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-4">Filtreleri değiştirmeyi deneyin veya yeni bir soru ekleyin.</p>
+        </div>
+
+    </main>
+
+    <!-- Modal (Yeni Soru Ekle / Düzenle) -->
+    <div id="questionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h2 id="modalTitle" class="text-base font-bold text-slate-800">Soru Ekle</h2>
+                <button onclick="closeQuestionModal()" class="text-slate-400 hover:text-slate-700 w-8 h-8 rounded hover:bg-slate-200 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="questionForm" onsubmit="handleFormSubmit(event)" class="p-5 overflow-y-auto space-y-4 flex-1 bg-white">
+                <input type="hidden" id="editQuestionId">
+
+                <!-- Soru Görseli -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Soru Görseli *</label>
+                    <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-primary bg-slate-50 rounded-xl p-4 text-center cursor-pointer transition relative">
+                        <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                        
+                        <div id="uploadPlaceholder" class="py-4">
+                            <i class="fa-regular fa-image text-3xl text-slate-400 mb-2"></i>
+                            <div class="text-sm font-medium text-slate-600">Tıklayın, sürükleyin veya</div>
+                            <div class="text-xs text-slate-500 mt-1">Görseli kopyalayıp buraya yapıştırın (CTRL+V)</div>
+                        </div>
+
+                        <div id="imagePreviewBox" class="hidden relative rounded-lg overflow-hidden flex items-center justify-center bg-slate-100">
+                            <img id="imagePreview" src="" alt="Önizleme" class="max-h-48 object-contain">
+                            <button type="button" onclick="removeSelectedImage(event)" class="absolute top-2 right-2 bg-white hover:bg-rose-50 text-rose-600 w-8 h-8 rounded flex items-center justify-center shadow transition border border-slate-200">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Başlık -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Soru Başlığı / Konu *</label>
+                    <input type="text" id="formTitle" required placeholder="Örn: Türev Teğet Denklemi" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Sınav Türü -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Sınav Türü</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="examType" value="TYT" checked class="peer hidden" onchange="updateFormSubjects()">
+                                <div class="text-center py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-600 peer-checked:bg-primary peer-checked:text-white peer-checked:border-primary transition">TYT</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="examType" value="AYT" class="peer hidden" onchange="updateFormSubjects()">
+                                <div class="text-center py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-600 peer-checked:bg-primary peer-checked:text-white peer-checked:border-primary transition">AYT</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Ders Seçimi -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Ders *</label>
+                        <select id="formSubject" required class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                            <!-- JS ile güncellenecek -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Yayınevi -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Yayınevi</label>
+                        <select id="formPublisher" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="ÖSYM">ÖSYM</option>
+                            <option value="345 Yayınları">345 Yayınları</option>
+                            <option value="3D Yayınları">3D Yayınları</option>
+                            <option value="Acil Yayınları">Acil Yayınları</option>
+                            <option value="Apotemi Yayınları">Apotemi Yayınları</option>
+                            <option value="Barış Yayınları">Barış Yayınları</option>
+                            <option value="Bilgi Sarmal Yayınları">Bilgi Sarmal Yayınları</option>
+                            <option value="Kafa Dengi Yayınları">Kafa Dengi Yayınları</option>
+                            <option value="MEBİ">MEBİ</option>
+                            <option value="Miray Yayınları">Miray Yayınları</option>
+                            <option value="Orijinal Yayınları">Orijinal Yayınları</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Cevap Anahtarı -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Cevap Anahtarı</label>
+                        <select id="formAnswer" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="-">Yok / Belirtilmemiş</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="E">E</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Zorluk -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Zorluk Seviyesi</label>
+                    <select id="formDifficulty" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                        <option value="5">5 - Zorlayan Soru</option>
+                        <option value="4">4 - Deneme Sorusu</option>
+                        <option value="3" selected>3 - ÖSYM Tarzı</option>
+                        <option value="2">2 - Dikkat Edilmesi Gereken</option>
+                        <option value="1">1 - Temel Soru</option>
+                    </select>
+                </div>
+
+                <!-- URL ve Notlar -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Çözüm Video URL</label>
+                    <input type="url" id="formSolutionUrl" placeholder="https://..." class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kısa Not</label>
+                    <textarea id="formNotes" rows="2" placeholder="Soruda dikkat edilecek ufak detay..." class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary resize-none"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeQuestionModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">İptal</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-primary text-white hover:bg-indigo-700 transition shadow-sm">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lightbox (Büyük Resim Görüntüleyici) -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200" onclick="closeLightbox()">
+        <div class="relative max-w-5xl w-full max-h-full flex justify-center" onclick="event.stopPropagation()">
+            <button onclick="closeLightbox()" class="absolute -top-10 right-0 text-white hover:text-slate-300 text-3xl transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <img id="lightboxImage" src="" alt="Büyütülmüş" class="max-h-[85vh] object-contain rounded-lg shadow-2xl bg-white p-2">
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'YKS_TRACKER_DATA';
+        let questions = [];
+        let currentImageData = null;
+        
+        // Slideshow state
+        let slideInterval;
+        let currentSlideIndex = 0;
+        let slideQuestions = [];
+
+        // Zorluk Renk Haritası
+        const DIFF_COLORS = {
+            1: "bg-emerald-500",
+            2: "bg-blue-500",
+            3: "bg-cyan-500",
+            4: "bg-amber-500",
+            5: "bg-rose-500"
+        };
+
+        // Ders HTML Seçenekleri
+        const TYT_SUBJECTS_HTML = `
+            <optgroup label="Sayısal">
+                <option value="Matematik">Matematik</option>
+                <option value="Geometri">Geometri</option>
+                <option value="Fizik">Fizik</option>
+                <option value="Kimya">Kimya</option>
+                <option value="Biyoloji">Biyoloji</option>
+            </optgroup>
+            <optgroup label="Sözel">
+                <option value="Türkçe">Türkçe</option>
+                <option value="Tarih">Tarih</option>
+                <option value="Coğrafya">Coğrafya</option>
+                <option value="Felsefe">Felsefe</option>
+                <option value="Din">Din</option>
+            </optgroup>
+        `;
+
+        const AYT_SUBJECTS_HTML = `
+            <option value="Geometri">Geometri</option>
+            <option value="Matematik">Matematik</option>
+            <option value="Fizik">Fizik</option>
+            <option value="Kimya">Kimya</option>
+            <option value="Biyoloji">Biyoloji</option>
+        `;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadQuestions();
+            updateFilterSubjects();
+            updateFormSubjects();
+            setupPasteAndDrop();
+            renderDashboard();
+        });
+
+        function updateFilterSubjects() {
+            const exam = document.getElementById('filterExam').value;
+            const select = document.getElementById('filterSubject');
+            let html = '<option value="ALL">Tüm Dersler</option>';
+            if (exam === 'TYT') html += TYT_SUBJECTS_HTML;
+            else if (exam === 'AYT') html += AYT_SUBJECTS_HTML;
+            else html += TYT_SUBJECTS_HTML + AYT_SUBJECTS_HTML;
+            select.innerHTML = html;
+        }
+
+        function updateFormSubjects() {
+            const exam = document.querySelector('input[name="examType"]:checked').value;
+            const select = document.getElementById('formSubject');
+            select.innerHTML = exam === 'TYT' ? TYT_SUBJECTS_HTML : AYT_SUBJECTS_HTML;
+        }
+
+        function loadQuestions() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                questions = JSON.parse(stored);
+            }
+        }
+
+        function saveQuestions() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
+        }
+
+        function setupPasteAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+                dropZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+            });
+
+            dropZone.addEventListener('dragover', () => dropZone.classList.add('border-primary', 'bg-indigo-50'));
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-primary', 'bg-indigo-50'));
+            
+            dropZone.addEventListener('drop', e => {
+                dropZone.classList.remove('border-primary', 'bg-indigo-50');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) processImage(file);
+            });
+
+            document.addEventListener('paste', e => {
+                const modal = document.getElementById('questionModal');
+                if (modal.classList.contains('opacity-0')) return;
+                
+                const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+                for (let index in items) {
+                    const item = items[index];
+                    if (item.kind === 'file' && item.type.startsWith('image/')) {
+                        processImage(item.getAsFile());
+                        break;
+                    }
+                }
+            });
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) processImage(file);
+        }
+
+        function processImage(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const maxDim = 800; // Optimal for standard resolution without bloating localStorage
+
+                    if (width > height && width > maxDim) {
+                        height = Math.round(height * maxDim / width); width = maxDim;
+                    } else if (height > maxDim) {
+                        width = Math.round(width * maxDim / height); height = maxDim;
+                    }
+
+                    canvas.width = width; canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    currentImageData = canvas.toDataURL('image/jpeg', 0.7);
+                    document.getElementById('imagePreview').src = currentImageData;
+                    document.getElementById('uploadPlaceholder').classList.add('hidden');
+                    document.getElementById('imagePreviewBox').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeSelectedImage(e) {
+            if(e) e.stopPropagation();
+            currentImageData = null;
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreview').src = '';
+            document.getElementById('imagePreviewBox').classList.add('hidden');
+            document.getElementById('uploadPlaceholder').classList.remove('hidden');
+        }
+
+        function openQuestionModal(id = null) {
+            const modal = document.getElementById('questionModal');
+            document.getElementById('questionForm').reset();
+            removeSelectedImage();
+            
+            if (id) {
+                const q = questions.find(x => x.id === id);
+                if (q) {
+                    document.getElementById('modalTitle').innerText = "Soruyu Düzenle";
+                    document.getElementById('editQuestionId').value = q.id;
+                    document.getElementById('formTitle').value = q.title || '';
+                    
+                    document.querySelector(`input[name="examType"][value="${q.examType}"]`).checked = true;
+                    updateFormSubjects(); // Load proper subject list
+                    document.getElementById('formSubject').value = q.subject;
+                    
+                    document.getElementById('formPublisher').value = q.publisher;
+                    document.getElementById('formDifficulty').value = q.difficulty;
+                    document.getElementById('formAnswer').value = q.answerKey || '-';
+                    document.getElementById('formSolutionUrl').value = q.solutionUrl || '';
+                    document.getElementById('formNotes').value = q.notes || '';
+                    
+                    currentImageData = q.image;
+                    document.getElementById('imagePreview').src = q.image;
+                    document.getElementById('uploadPlaceholder').classList.add('hidden');
+                    document.getElementById('imagePreviewBox').classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('modalTitle').innerText = "Soru Ekle";
+                document.getElementById('editQuestionId').value = '';
+                updateFormSubjects(); // Default to TYT
+            }
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('modal-active');
+        }
+
+        function closeQuestionModal() {
+            const modal = document.getElementById('questionModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('modal-active');
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            if (!currentImageData) return alert("Lütfen soru görseli ekleyin!");
+
+            const editId = document.getElementById('editQuestionId').value;
+            const data = {
+                id: editId || 'q_' + Date.now(),
+                title: document.getElementById('formTitle').value.trim(),
+                image: currentImageData,
+                examType: document.querySelector('input[name="examType"]:checked').value,
+                subject: document.getElementById('formSubject').value,
+                publisher: document.getElementById('formPublisher').value,
+                difficulty: parseInt(document.getElementById('formDifficulty').value),
+                answerKey: document.getElementById('formAnswer').value,
+                solutionUrl: document.getElementById('formSolutionUrl').value.trim(),
+                notes: document.getElementById('formNotes').value.trim(),
+                createdAt: editId ? questions.find(q=>q.id===editId).createdAt : new Date().toISOString()
+            };
+
+            if (editId) {
+                const idx = questions.findIndex(q => q.id === editId);
+                questions[idx] = data;
+            } else {
+                questions.unshift(data);
+            }
+
+            saveQuestions();
+            closeQuestionModal();
+            renderDashboard();
+        }
+
+        function initSlideshow() {
+            const section = document.getElementById('heroSlideshowSection');
+            clearInterval(slideInterval);
+
+            // Rastgele 5 soru seç
+            if (questions.length > 0) {
+                slideQuestions = [...questions].sort(() => 0.5 - Math.random()).slice(0, 5);
+                currentSlideIndex = 0;
+                section.classList.remove('hidden');
+                updateSlideView();
+                
+                if (slideQuestions.length > 1) {
+                    slideInterval = setInterval(() => {
+                        changeSlide(1);
+                    }, 5000); // 5 saniyede bir değiştir
+                }
+            } else {
+                section.classList.add('hidden');
+            }
+        }
+
+        function changeSlide(direction, event = null) {
+            if (event) {
+                event.stopPropagation();
+                clearInterval(slideInterval); // Manuel müdahalede otomatik geçişi sıfırla
+                if(slideQuestions.length > 1) {
+                     slideInterval = setInterval(() => changeSlide(1), 5000);
+                }
+            }
+            
+            const img = document.getElementById('slideImage');
+            const info = document.getElementById('heroSlideshowSection').querySelector('.p-4');
+            
+            // Animasyonu tetiklemek için class'ı kaldır/ekle
+            img.classList.remove('slide-fade');
+            info.classList.remove('slide-fade');
+            
+            // Reflow
+            void img.offsetWidth;
+
+            currentSlideIndex = (currentSlideIndex + direction + slideQuestions.length) % slideQuestions.length;
+            updateSlideView();
+            
+            img.classList.add('slide-fade');
+            info.classList.add('slide-fade');
+        }
+
+        function updateSlideView() {
+            if (!slideQuestions.length) return;
+            const q = slideQuestions[currentSlideIndex];
+            
+            document.getElementById('slideImage').src = q.image;
+            document.getElementById('slideTitle').innerText = q.title;
+            document.getElementById('slideSubject').innerText = q.subject;
+            document.getElementById('slideExamType').innerText = q.examType;
+            document.getElementById('slideNotes').innerText = q.notes || '';
+            
+            const diffCircle = document.getElementById('slideDifficulty');
+            diffCircle.innerText = q.difficulty;
+            diffCircle.className = `w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-white ${DIFF_COLORS[q.difficulty]}`;
+        }
+
+        function openCurrentSlideLightbox() {
+            if(slideQuestions[currentSlideIndex]) {
+                openLightbox(slideQuestions[currentSlideIndex].image);
+            }
+        }
+
+        function applyFilters() {
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const fExam = document.getElementById('filterExam').value;
+            const fSubj = document.getElementById('filterSubject').value;
+            const fDiff = document.getElementById('filterDifficulty').value;
+            const fPub = document.getElementById('filterPublisher').value;
+            const fSearch = document.getElementById('filterSearch').value.toLowerCase().trim();
+
+            const filtered = questions.filter(q => {
+                if (fExam !== 'ALL' && q.examType !== fExam) return false;
+                if (fSubj !== 'ALL' && q.subject !== fSubj) return false;
+                if (fDiff !== 'ALL' && q.difficulty !== parseInt(fDiff)) return false;
+                if (fPub !== 'ALL' && q.publisher !== fPub) return false;
+                
+                if (fSearch) {
+                    const str = `${q.title} ${q.subject} ${q.publisher} ${q.notes}`.toLowerCase();
+                    if (!str.includes(fSearch)) return false;
+                }
+                return true;
+            });
+
+            const container = document.getElementById('questionsContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+                container.innerHTML = filtered.map(q => createCardHTML(q)).join('');
+            }
+
+            initSlideshow(); // Slider'ı her dashboard yenilendiğinde baştan oluştur
+        }
+
+        function createCardHTML(q) {
+            const diffColor = DIFF_COLORS[q.difficulty] || "bg-slate-400";
+
+            return `
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition">
+                <div class="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">${q.examType}</span>
+                        <span class="text-[11px] font-semibold text-primary">${q.subject}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold ${diffColor}" title="Zorluk: ${q.difficulty}">
+                            ${q.difficulty}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-3 pt-2">
+                     <h4 class="font-semibold text-slate-800 text-sm line-clamp-1">${q.title}</h4>
+                     <p class="text-xs text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-book-open mr-1"></i>${q.publisher}</p>
+                </div>
+
+                <div class="relative bg-slate-50 p-2 mt-2 h-[200px] flex items-center justify-center group cursor-pointer border-y border-slate-100" onclick="openLightbox('${q.image}')">
+                    <img src="${q.image}" class="max-h-full max-w-full object-contain">
+                    <div class="absolute inset-0 bg-slate-900/10 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <span class="bg-white px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 shadow-sm"><i class="fa-solid fa-expand mr-1"></i>Büyüt</span>
+                    </div>
+                </div>
+
+                ${q.notes ? `<div class="px-3 py-2 text-xs text-slate-600 bg-amber-50/50 italic border-b border-slate-100 line-clamp-2"><i class="fa-solid fa-pen text-amber-500 mr-1.5"></i>${q.notes}</div>` : ''}
+
+                <div class="p-3 mt-auto flex flex-col gap-2">
+                    <div class="flex gap-2">
+                        <button onclick="toggleAnswer(this, '${q.answerKey}')" class="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition border border-slate-200">
+                            <span>Cevabı Göster</span>
+                        </button>
+                        ${q.solutionUrl ? `<a href="${q.solutionUrl}" target="_blank" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg transition border border-rose-200 flex items-center justify-center" title="Çözüm Videosu"><i class="fa-brands fa-youtube text-sm"></i></a>` : ''}
+                    </div>
+                    
+                    <div class="flex justify-between items-center text-slate-400 mt-1">
+                        <span class="text-[10px]">${new Date(q.createdAt).toLocaleDateString('tr-TR')}</span>
+                        <div class="space-x-2">
+                            <button onclick="openQuestionModal('${q.id}')" class="hover:text-primary transition"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteQuestion('${q.id}')" class="hover:text-rose-500 transition"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function toggleAnswer(btn, answer) {
+            const span = btn.querySelector('span');
+            if (span.innerText === 'Cevabı Göster') {
+                span.innerHTML = `<span class="font-bold text-emerald-600">Cevap: ${answer !== '-' ? answer : 'Yok'}</span>`;
+                btn.classList.add('bg-emerald-50', 'border-emerald-200');
+            } else {
+                span.innerText = 'Cevabı Göster';
+                btn.classList.remove('bg-emerald-50', 'border-emerald-200');
+            }
+        }
+
+        function deleteQuestion(id) {
+            if (confirm("Bu soruyu silmek istediğinize emin misiniz?")) {
+                questions = questions.filter(q => q.id !== id);
+                saveQuestions();
+                renderDashboard();
+            }
+        }
+
+        function openLightbox(src) {
+            document.getElementById('lightboxImage').src = src;
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        function exportData() {
+            if (!questions.length) return alert("Yedeklenecek soru yok.");
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(questions));
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.download = "YKS_Soru_Kasasi_Yedek.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (Array.isArray(parsed)) {
+                        questions = parsed;
+                        saveQuestions();
+                        renderDashboard();
+                        alert("Yedek başarıyla yüklendi!");
+                    }
+                } catch(err) {
+                    alert("Geçersiz yedek dosyası!");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+    </script>
+</body>
+</html>
