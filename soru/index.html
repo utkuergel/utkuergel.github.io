@@ -1,35 +1,501 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Soru Takip Grafiği</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/Chart.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
-    <script src="script2.js"></script>
+    <title>YKS Soru Takip ve Analiz Paneli</title>
+    <!-- Chart.js ve SweetAlert2 Kütüphaneleri -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
-        .baslık {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: rgb(70, 70, 70);
-            font-weight: bolder;
+        :root {
+            --primary: #5a728a;
+            --primary-hover: #485a6b;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --danger: #dc3545;
+            --danger-hover: #b02a37;
         }
+
         body {
-            background-color: rgb(251, 250, 255);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
         }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1000px;
+            margin: 0 auto 20px auto;
+            background: var(--card-bg);
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            font-size: 22px;
+            margin: 0;
+            color: #464646;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+        }
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .main-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
         .chart-container {
-            height: 80%;
-            width: 85%; /* Grafiğin boyutunu küçültüyoruz */
-            margin-top: -100px;
-            margin-left: 80px;
+            position: relative;
+            width: 100%;
+            height: 450px;
         }
+
+        /* Uyarı ve Bilgi Alanı */
+        #alertBox {
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+        }
+        .alert-warning {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* Modal (Açılır Pencere) Stilleri */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .close-btn {
+            position: sticky;
+            top: 0;
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+            color: #888;
+            background: #fff;
+            padding: 0 5px;
+        }
+        .close-btn:hover { color: #000; }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+            font-size: 13px;
+            color: #555;
+        }
+
+        input[type="date"],
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .form-full {
+            grid-column: span 2;
+        }
+
+        /* Geçmiş Veriler Listesi */
+        .history-section {
+            margin-top: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .history-section h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 5px;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f1f1;
+            font-size: 13px;
+        }
+        .history-item:last-child { border-bottom: none; }
     </style>
 </head>
 <body>
-    <br><br><br><br><br><br><br>
-    <script src="script2.js"></script>
-    <div class="chart-container">
-        <canvas id="myChart2"></canvas>
+
+    <div class="header">
+        <h1>🎯 YKS Soru Çözüm Takip Paneli</h1>
+        <button class="btn" onclick="openModal()">+ Veri Ekle / Yönet</button>
     </div>
-    
+
+    <div class="main-container">
+        <div class="chart-container">
+            <canvas id="myChart2"></canvas>
+        </div>
+        <div id="alertBox"></div>
+    </div>
+
+    <!-- Modal (Açılır Pencere) -->
+    <div id="dataModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 style="font-size: 20px; margin-top: 0;">Günlük Ders Soru Girişi</h2>
+            
+            <form id="dataForm2">
+                <div class="form-full">
+                    <label for="date">Tarih</label>
+                    <input type="date" id="date" name="date" required>
+                </div>
+                
+                <div class="form-grid">
+                    <div>
+                        <label for="turkce">Türkçe</label>
+                        <input type="number" id="turkce" name="turkce" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="paragraf">Paragraf</label>
+                        <input type="number" id="paragraf" name="paragraf" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="tyt_tarih">TYT Tarih</label>
+                        <input type="number" id="tyt_tarih" name="tyt_tarih" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="tyt_cografya">TYT Coğrafya</label>
+                        <input type="number" id="tyt_cografya" name="tyt_cografya" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="tyt_math">TYT Matematik</label>
+                        <input type="number" id="tyt_math" name="tyt_math" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="ayt_math">AYT Matematik</label>
+                        <input type="number" id="ayt_math" name="ayt_math" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="tyt_fizik">TYT Fizik</label>
+                        <input type="number" id="tyt_fizik" name="tyt_fizik" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="ayt_fizik">AYT Fizik</label>
+                        <input type="number" id="ayt_fizik" name="ayt_fizik" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="tyt_kimya">TYT Kimya</label>
+                        <input type="number" id="tyt_kimya" name="tyt_kimya" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="ayt_kimya">AYT Kimya</label>
+                        <input type="number" id="ayt_kimya" name="ayt_kimya" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="tyt_biyoloji">TYT Biyoloji</label>
+                        <input type="number" id="tyt_biyoloji" name="tyt_biyoloji" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="ayt_biyoloji">AYT Biyoloji</label>
+                        <input type="number" id="ayt_biyoloji" name="ayt_biyoloji" min="0" value="0" required>
+                    </div>
+                </div>
+
+                <button class="btn form-full" style="width: 100%; margin-top: 15px;" type="submit">Verileri Kaydet</button>
+            </form>
+
+            <div class="history-section">
+                <h3>Kayıtlı Veriler (Sil)</h3>
+                <div class="history-list" id="historyList">
+                    <!-- Dinamik dolacak -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Bugünün tarihini inputa ata
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            loadDataAndDrawChart();
+            renderHistoryList();
+
+            // Form Gönderimi
+            document.getElementById('dataForm2').addEventListener('submit', function(event) {
+                event.preventDefault();
+                const date = document.getElementById('date').value;
+                
+                const data = {
+                    date,
+                    turkce: parseInt(document.getElementById('turkce').value) || 0,
+                    paragraf: parseInt(document.getElementById('paragraf').value) || 0,
+                    tyt_tarih: parseInt(document.getElementById('tyt_tarih').value) || 0,
+                    tyt_cografya: parseInt(document.getElementById('tyt_cografya').value) || 0,
+                    tyt_math: parseInt(document.getElementById('tyt_math').value) || 0,
+                    ayt_math: parseInt(document.getElementById('ayt_math').value) || 0,
+                    tyt_fizik: parseInt(document.getElementById('tyt_fizik').value) || 0,
+                    ayt_fizik: parseInt(document.getElementById('ayt_fizik').value) || 0,
+                    tyt_kimya: parseInt(document.getElementById('tyt_kimya').value) || 0,
+                    ayt_kimya: parseInt(document.getElementById('ayt_kimya').value) || 0,
+                    tyt_biyoloji: parseInt(document.getElementById('tyt_biyoloji').value) || 0,
+                    ayt_biyoloji: parseInt(document.getElementById('ayt_biyoloji').value) || 0
+                };
+
+                saveData(data);
+            });
+        });
+
+        function openModal() {
+            document.getElementById('dataModal').style.display = 'flex';
+            renderHistoryList();
+        }
+
+        function closeModal() {
+            document.getElementById('dataModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            let modal = document.getElementById('dataModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        function getData() {
+            let allData = JSON.parse(localStorage.getItem('studyData2')) || [];
+            // Tarihe göre eskiden yeniye sırala (karışıklığı önler)
+            allData.sort((a, b) => new Date(a.date) - new Date(b.date));
+            return allData;
+        }
+
+        function saveData(data) {
+            let allData = getData();
+            let existingIndex = allData.findIndex(entry => entry.date === data.date);
+
+            if (existingIndex !== -1) {
+                allData[existingIndex] = data;
+            } else {
+                allData.push(data);
+            }
+            
+            localStorage.setItem('studyData2', JSON.stringify(allData));
+            
+            loadDataAndDrawChart();
+            renderHistoryList();
+            closeModal();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Başarılı!',
+                text: 'Veriler başarıyla kaydedildi.',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        }
+
+        function deleteSingleData(dateToDelete) {
+            Swal.fire({
+                title: 'Emin misiniz?',
+                text: `${dateToDelete} tarihli veriler silinecek!`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Evet, sil',
+                cancelButtonText: 'İptal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let allData = getData();
+                    allData = allData.filter(entry => entry.date !== dateToDelete);
+                    localStorage.setItem('studyData2', JSON.stringify(allData));
+                    
+                    loadDataAndDrawChart();
+                    renderHistoryList();
+                }
+            });
+        }
+
+        function renderHistoryList() {
+            let allData = getData();
+            let listContainer = document.getElementById('historyList');
+            listContainer.innerHTML = '';
+
+            if (allData.length === 0) {
+                listContainer.innerHTML = '<div style="padding: 10px; text-align: center; color: #888; font-size: 12px;">Henüz kayıt bulunmuyor.</div>';
+                return;
+            }
+
+            allData.forEach(item => {
+                let total = (item.turkce || 0) + (item.paragraf || 0) + (item.tyt_tarih || 0) + 
+                            (item.tyt_cografya || 0) + (item.tyt_math || 0) + (item.ayt_math || 0) + 
+                            (item.tyt_fizik || 0) + (item.ayt_fizik || 0) + (item.tyt_kimya || 0) + 
+                            (item.ayt_kimya || 0) + (item.tyt_biyoloji || 0) + (item.ayt_biyoloji || 0);
+
+                let div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <span><b>${item.date}</b> (Toplam: ${total} Soru)</span>
+                    <button class="btn btn-danger" style="padding: 3px 8px; font-size: 11px;" onclick="deleteSingleData('${item.date}')">Sil</button>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function loadDataAndDrawChart() {
+            let allData = getData();
+
+            let dates = allData.map(item => item.date);
+            
+            // Toplam soru sayılarını hesapla ve 100 barajına göre nokta rengini belirle (100 altı kırmızı, 100+ yeşil)
+            let totals = allData.map(item => {
+                return (item.turkce || 0) + (item.paragraf || 0) + (item.tyt_tarih || 0) + 
+                       (item.tyt_cografya || 0) + (item.tyt_math || 0) + (item.ayt_math || 0) + 
+                       (item.tyt_fizik || 0) + (item.ayt_fizik || 0) + (item.tyt_kimya || 0) + 
+                       (item.ayt_kimya || 0) + (item.tyt_biyoloji || 0) + (item.ayt_biyoloji || 0);
+            });
+
+            let pointColors = totals.map(total => total >= 100 ? '#28a745' : '#dc3545');
+
+            // Son günün durumuna göre uyarı kutusu
+            let alertBox = document.getElementById('alertBox');
+            if (totals.length > 0) {
+                let lastTotal = totals[totals.length - 1];
+                if (lastTotal < 100) {
+                    alertBox.style.display = 'block';
+                    alertBox.className = 'alert-warning';
+                    alertBox.innerHTML = `⚠️ <b>Dikkat:</b> En son kayıtlı günkü toplam soru sayınız (${lastTotal}), 100 soru barajının altında kaldı! Biraz daha gayret.`;
+                } else {
+                    alertBox.style.display = 'block';
+                    alertBox.className = 'alert-success';
+                    alertBox.innerHTML = `🎉 <b>Tebrikler!</b> En son kayıtlı günkü 100 soru barajını başarıyla aştın (Toplam: ${lastTotal} soru).`;
+                }
+            } else {
+                alertBox.style.display = 'none';
+            }
+
+            const ctx = document.getElementById('myChart2').getContext('2d');
+
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Günlük Toplam Soru',
+                            data: totals,
+                            borderColor: '#5a728a',
+                            backgroundColor: 'rgba(90, 114, 138, 0.1)',
+                            pointBackgroundColor: pointColors, // 100 altı kırmızı, 100+ yeşil dinamik nokta renkleri
+                            pointBorderColor: pointColors,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            tension: 0.2,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                footer: function(context) {
+                                    let index = context[0].dataIndex;
+                                    let item = allData[index];
+                                    return `--- Ders Detayları ---` +
+                                           `\nTürkçe: ${item.turkce} | Paragraf: ${item.paragraf}` +
+                                           `\nTYT Tarih: ${item.tyt_tarih} | TYT Coğrafya: ${item.tyt_cografya}` +
+                                           `\nTYT Mat: ${item.tyt_math} | AYT Mat: ${item.ayt_math}` +
+                                           `\nTYT Fiz: ${item.tyt_fizik} | AYT Fiz: ${item.ayt_fizik}` +
+                                           `\nTYT Kim: ${item.tyt_kimya} | AYT Kim: ${item.ayt_kimya}` +
+                                           `\nTYT Biyo: ${item.tyt_biyoloji} | AYT Biyo: ${item.ayt_biyoloji}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
 </body>
 </html>
