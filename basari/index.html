@@ -1,32 +1,415 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Soru Takip Grafiği</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/Chart.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
+    <title>Soru Takip ve Analiz Paneli</title>
+    <!-- Chart.js ve SweetAlert2 Kütüphaneleri -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
-        .baslık {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: rgb(70, 70, 70);
-            font-weight: bolder;
+        :root {
+            --primary: #5a728a;
+            --primary-hover: #485a6b;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --danger: #dc3545;
+            --danger-hover: #b02a37;
         }
+
         body {
-            background-color: rgb(251, 250, 255);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
         }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 900px;
+            margin: 0 auto 20px auto;
+            background: var(--card-bg);
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            font-size: 22px;
+            margin: 0;
+            color: #464646;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+        }
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
         .chart-container {
-            width: 60%;
-            margin: auto;
+            position: relative;
+            width: 100%;
+            height: 400px;
         }
+
+        /* Uyarı Alanı */
+        #alertBox {
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+        }
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* Modal (Açılır Pencere) Stilleri */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 22px;
+            cursor: pointer;
+            color: #888;
+        }
+        .close-btn:hover { color: #000; }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input[type="date"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        /* Geçmiş Veriler Tablosu / Listesi */
+        .history-section {
+            margin-top: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .history-section h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 5px;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f1f1;
+            font-size: 13px;
+        }
+        .history-item:last-child { border-bottom: none; }
     </style>
 </head>
 <body>
-    
-    <script src="script.js"></script>
-    <div class="chart-container">
-        <canvas id="myChart1"></canvas>
+
+    <div class="header">
+        <h1>Soru Takip Paneli</h1>
+        <button class="btn" onclick="openModal()">+ Veri Ekle / Yönet</button>
     </div>
-    
+
+    <div class="main-container">
+        <div class="chart-container">
+            <canvas id="myChart1"></canvas>
+        </div>
+        <div id="alertBox"></div>
+    </div>
+
+    <!-- Modal (Açılır Pencere) -->
+    <div id="dataModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 style="font-size: 20px; margin-top: 0;">Soru Verisi Girişi</h2>
+            
+            <form id="dataForm1">
+                <label for="date">Tarih</label>
+                <input type="date" id="date" name="date" required>
+                
+                <label for="correct">Doğru Sayısı</label>
+                <input type="number" id="correct" name="correct" min="0" required>
+                
+                <label for="incorrect">Yanlış Sayısı</label>
+                <input type="number" id="incorrect" name="incorrect" min="0" required>
+                
+                <button class="btn" style="width: 100%; margin-top: 5px;" type="submit">Verileri Kaydet</button>
+            </form>
+
+            <div class="history-section">
+                <h3>Kayıtlı Veriler (Düzenle / Sil)</h3>
+                <div class="history-list" id="historyList">
+                    <!-- Dinamik dolacak -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Bugünün tarihini inputa ata
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            loadDataAndDrawChart();
+            renderHistoryList();
+
+            // Form Gönderimi
+            document.getElementById('dataForm1').addEventListener('submit', function(event) {
+                event.preventDefault();
+                const date = document.getElementById('date').value;
+                const correct = parseInt(document.getElementById('correct').value);
+                const incorrect = parseInt(document.getElementById('incorrect').value);
+                // 4 yanlış 1 doğruyu götürür mantığıyla net/başarı hesabı
+                const success = correct - (incorrect / 4);
+
+                const data = { date, correct, incorrect, success };
+                saveData(data);
+            });
+        });
+
+        function openModal() {
+            document.getElementById('dataModal').style.display = 'flex';
+            renderHistoryList();
+        }
+
+        function closeModal() {
+            document.getElementById('dataModal').style.display = 'none';
+        }
+
+        // Dışarı tıklayınca modalı kapatma
+        window.onclick = function(event) {
+            let modal = document.getElementById('dataModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        function getData() {
+            let allData = JSON.parse(localStorage.getItem('studyData1')) || [];
+            // Tarihe göre eskiden yeniye sırala (karışıklığı önler)
+            allData.sort((a, b) => new Date(a.date) - new Date(b.date));
+            return allData;
+        }
+
+        function saveData(data) {
+            let allData = getData();
+            let existingIndex = allData.findIndex(entry => entry.date === data.date);
+
+            if (existingIndex !== -1) {
+                allData[existingIndex] = data; // Varsa güncelle
+            } else {
+                allData.push(data); // Yoksa ekle
+            }
+            
+            localStorage.setItem('studyData1', JSON.stringify(allData));
+            
+            loadDataAndDrawChart();
+            renderHistoryList();
+            closeModal();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Başarılı!',
+                text: 'Veriler başarıyla kaydedildi ve grafik güncellendi.',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        }
+
+        function deleteSingleData(dateToDelete) {
+            Swal.fire({
+                title: 'Emin misiniz?',
+                text: `${dateToDelete} tarihli veri silinecek!`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Evet, sil',
+                cancelButtonText: 'İptal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let allData = getData();
+                    allData = allData.filter(entry => entry.date !== dateToDelete);
+                    localStorage.setItem('studyData1', JSON.stringify(allData));
+                    
+                    loadDataAndDrawChart();
+                    renderHistoryList();
+                }
+            });
+        }
+
+        function renderHistoryList() {
+            let allData = getData();
+            let listContainer = document.getElementById('historyList');
+            listContainer.innerHTML = '';
+
+            if (allData.length === 0) {
+                listContainer.innerHTML = '<div style="padding: 10px; text-align: center; color: #888; font-size: 12px;">Henüz kayıt bulunmuyor.</div>';
+                return;
+            }
+
+            allData.forEach(item => {
+                let div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <span><b>${item.date}</b> (D: ${item.correct}, Y: ${item.incorrect})</span>
+                    <button class="btn btn-danger" style="padding: 3px 8px; font-size: 11px;" onclick="deleteSingleData('${item.date}')">Sil</button>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function loadDataAndDrawChart() {
+            let allData = getData();
+
+            let dates = allData.map(item => item.date);
+            let corrects = allData.map(item => item.correct);
+            let incorrects = allData.map(item => item.incorrect);
+            let successes = allData.map(item => item.success);
+
+            // Akıllı Ortalama ve Uyarı Kontrolü
+            let alertBox = document.getElementById('alertBox');
+            if (successes.length > 0) {
+                let totalSuccess = successes.reduce((a, b) => a + b, 0);
+                let avgSuccess = totalSuccess / successes.length;
+
+                if (avgSuccess < 20) {
+                    alertBox.style.display = 'block';
+                    alertBox.className = 'alert-warning';
+                    alertBox.innerHTML = `⚠️ <b>Dikkat:</b> Genel net ortalamanız (${avgSuccess.toFixed(1)}) biraz düşük seyrediyor. Konu tekrarı yapmanız faydalı olabilir!`;
+                } else {
+                    alertBox.style.display = 'block';
+                    alertBox.className = 'alert-success';
+                    alertBox.innerHTML = `✨ <b>Harika Gidiyorsun!</b> Ortalama net başarınız (${avgSuccess.toFixed(1)}) gayet iyi seviyede.`;
+                }
+            } else {
+                alertBox.style.display = 'none';
+            }
+
+            const ctx = document.getElementById('myChart1').getContext('2d');
+
+            if (myChart) {
+                myChart.destroy(); // Eski grafiği temizle ki üst üste binmesin
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Doğru Sayısı',
+                            data: corrects,
+                            borderColor: 'rgb(40, 167, 69)',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.2,
+                            fill: true
+                        },
+                        {
+                            label: 'Yanlış Sayısı',
+                            data: incorrects,
+                            borderColor: 'rgb(220, 53, 69)',
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            tension: 0.2,
+                            fill: true
+                        },
+                        {
+                            label: 'Net / Başarı Puanı',
+                            data: successes,
+                            borderColor: 'rgb(90, 114, 138)',
+                            backgroundColor: 'rgba(90, 114, 138, 0.1)',
+                            borderDash: [5, 5],
+                            tension: 0.2,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
 </body>
 </html>
