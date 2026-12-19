@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Konu odaklı, esnek ve kişisel YKS çalışma planlayıcısı.">
+  <title>Akıllı YKS · Konu Takip Sistemi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --bg-soft: #101a2b;
+      --surface: #152238;
+      --surface-2: #1b2b43;
+      --surface-3: #223650;
+      --line: rgba(148, 163, 184, .14);
+      --line-strong: rgba(148, 163, 184, .24);
+      --text: #e7eef8;
+      --muted: #91a2b9;
+      --muted-2: #6f829d;
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, .12);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, .12);
+      --amber: #f5b942;
+      --red: #fb7185;
+      --shadow: 0 18px 55px rgba(0, 0, 0, .22);
+      --radius-xl: 22px;
+      --radius-lg: 17px;
+      --radius-md: 13px;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% -10%, rgba(56, 189, 248, .10), transparent 34rem),
+        radial-gradient(circle at 92% 4%, rgba(16, 185, 129, .07), transparent 28rem),
+        var(--bg);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, .day-column:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
+    .app-shell { width: min(1700px, 100%); margin: 0 auto; padding: 34px clamp(16px, 3vw, 42px) 48px; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 22px;
+      margin-bottom: 30px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px;
+      border: 1px solid rgba(56, 189, 248, .25); border-radius: 15px;
+      color: #d8f4ff; background: linear-gradient(145deg, rgba(56,189,248,.22), rgba(16,185,129,.11));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 24px rgba(56,189,248,.08);
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-copy { min-width: 0; }
+    .brand-copy h1 { margin: 0; font-size: clamp(17px, 2vw, 21px); letter-spacing: -.7px; font-weight: 800; }
+    .brand-copy p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .toolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
+    .tool-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 39px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 11px;
+      color: #c8d5e6; background: rgba(21,34,56,.78); cursor: pointer; transition: .18s ease;
+      font-size: 12px; font-weight: 600;
+    }
+    .tool-button:hover { border-color: rgba(56,189,248,.4); background: var(--surface-2); transform: translateY(-1px); }
+    .tool-button svg { width: 15px; height: 15px; color: var(--muted); }
+    .tool-button.danger:hover { color: #fecdd3; border-color: rgba(251,113,133,.45); background: rgba(251,113,133,.08); }
+    .tool-button.primary { color: #ddf7ff; border-color: rgba(56,189,248,.28); background: rgba(56,189,248,.11); }
+    .tool-button.primary:hover { background: rgba(56,189,248,.18); }
+
+    .welcome-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .eyebrow { margin: 0 0 7px; color: var(--blue); text-transform: uppercase; letter-spacing: 1.6px; font-size: 10px; font-weight: 800; }
+    .welcome-row h2 { margin: 0; font-size: clamp(23px, 3vw, 31px); letter-spacing: -1.15px; line-height: 1.2; }
+    .welcome-row .subcopy { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .start-pill {
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px;
+      color: #b8c8dc; background: rgba(21,34,56,.58); font-size: 11px; font-weight: 600;
+    }
+    .start-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(16,185,129,.10); }
+
+    .overview-card {
+      display: grid; grid-template-columns: minmax(230px, 1.1fr) minmax(300px, 1.6fr) minmax(145px, .65fr);
+      gap: 22px; align-items: center; padding: 22px 24px; margin-bottom: 22px;
+      border: 1px solid var(--line); border-radius: var(--radius-xl);
+      background: linear-gradient(120deg, rgba(27,43,67,.95), rgba(19,33,53,.93)); box-shadow: var(--shadow);
+    }
+    .week-selector { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .week-nav {
+      display: grid; place-items: center; flex: 0 0 35px; width: 35px; height: 35px;
+      border: 1px solid var(--line-strong); border-radius: 11px; background: rgba(11,18,32,.45);
+      color: #bdccdd; cursor: pointer; transition: .18s ease;
+    }
+    .week-nav:hover:not(:disabled) { color: white; border-color: rgba(56,189,248,.4); background: var(--blue-soft); }
+    .week-nav:disabled { opacity: .3; cursor: not-allowed; }
+    .week-label { min-width: 0; }
+    .week-label small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .week-label strong { display: block; overflow: hidden; color: var(--text); font-size: 16px; letter-spacing: -.4px; text-overflow: ellipsis; white-space: nowrap; }
+    .week-label span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+    .progress-area { min-width: 0; }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .progress-head span:first-child { color: #c4d1e1; font-size: 12px; font-weight: 600; }
+    .progress-head strong { color: var(--blue); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .progress-track { height: 9px; overflow: hidden; border-radius: 99px; background: rgba(7,14,25,.7); box-shadow: inset 0 1px 2px rgba(0,0,0,.28); }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0ea5e9, #38bdf8 58%, #10b981); box-shadow: 0 0 18px rgba(56,189,248,.23); transition: width .35s ease; }
+    .progress-caption { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted-2); font-size: 10px; }
+    .stat-block { padding-left: 20px; border-left: 1px solid var(--line); }
+    .stat-block span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .stat-block strong { display: block; margin-top: 2px; color: #e7f4ff; font-size: 26px; letter-spacing: -1px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .stat-block small { display: block; margin-top: 3px; color: var(--muted-2); font-size: 10px; }
+
+    .schedule-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 27px 2px 13px; }
+    .schedule-heading h3 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
+    .schedule-heading p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    .legend { display: flex; align-items: center; gap: 13px; color: var(--muted); font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .legend-dot.done { background: var(--green); }
+
+    .days-viewport { overflow-x: auto; padding: 2px 2px 13px; scrollbar-color: #32445e transparent; scrollbar-width: thin; }
+    .days-grid { display: grid; grid-template-columns: repeat(7, minmax(218px, 1fr)); gap: 11px; min-width: 1580px; align-items: stretch; }
+    .day-column {
+      min-height: 315px; padding: 13px 11px 12px; border: 1px solid var(--line); border-radius: 17px;
+      background: rgba(17,29,47,.77); transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .day-column.is-today { border-color: rgba(56,189,248,.75); background: linear-gradient(180deg, rgba(56,189,248,.085), rgba(17,29,47,.88) 32%); box-shadow: 0 0 0 1px rgba(56,189,248,.12), 0 8px 28px rgba(56,189,248,.06); }
+    .day-column.drag-over { border-color: var(--green); background: rgba(16,185,129,.08); box-shadow: inset 0 0 0 1px rgba(16,185,129,.12); }
+    .day-column.is-sunday { background: linear-gradient(180deg, rgba(245,185,66,.045), rgba(17,29,47,.8) 35%); }
+    .day-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 1px 1px 11px; border-bottom: 1px solid var(--line); }
+    .day-name { margin: 0; color: #dce7f4; font-size: 12px; font-weight: 800; }
+    .day-date { display: block; margin-top: 3px; color: var(--muted-2); font-size: 10px; font-weight: 500; }
+    .day-badge { padding: 4px 6px; border-radius: 7px; color: #93dfff; background: rgba(56,189,248,.10); font-size: 9px; font-weight: 800; letter-spacing: .2px; }
+    .day-badge.today { color: #d9f5ff; background: rgba(56,189,248,.20); }
+    .day-badge.sunday { color: #f6d38b; background: rgba(245,185,66,.11); }
+    .day-content { display: flex; flex-direction: column; gap: 9px; min-height: 235px; padding-top: 10px; }
+    .empty-day { display: grid; place-items: center; min-height: 130px; padding: 13px 6px; color: var(--muted-2); text-align: center; font-size: 10px; }
+    .empty-day svg { width: 23px; height: 23px; margin-bottom: 8px; opacity: .42; }
+
+    .topic-card {
+      position: relative; padding: 11px 10px 9px; border: 1px solid rgba(148,163,184,.14); border-radius: 12px;
+      background: linear-gradient(150deg, rgba(31,49,74,.94), rgba(24,40,62,.97));
+      cursor: grab; transition: transform .18s ease, border-color .18s ease, background .2s ease, opacity .18s ease;
+    }
+    .topic-card:hover { transform: translateY(-1px); border-color: rgba(56,189,248,.28); }
+    .topic-card:active { cursor: grabbing; }
+    .topic-card.dragging { opacity: .35; transform: scale(.98); }
+    .topic-card.completed { border-color: rgba(16,185,129,.32); background: linear-gradient(145deg, rgba(11,77,66,.43), rgba(19,58,58,.52)); }
+    .topic-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding-right: 34px; }
+    .subject-tag { display: inline-flex; max-width: 100%; align-items: center; padding: 4px 7px; overflow: hidden; border: 1px solid rgba(56,189,248,.16); border-radius: 6px; color: #8bdcff; background: rgba(56,189,248,.085); font-size: 9px; font-weight: 800; letter-spacing: .15px; text-overflow: ellipsis; white-space: nowrap; }
+    .topic-check {
+      position: absolute; top: 10px; right: 10px; display: grid; place-items: center;
+      width: 27px; height: 27px; margin: 0; border: 1.5px solid rgba(148,163,184,.42); border-radius: 9px;
+      appearance: none; -webkit-appearance: none; background: rgba(8,17,30,.45); cursor: pointer; transition: .2s ease;
+    }
+    .topic-check:hover { border-color: var(--green); background: rgba(16,185,129,.10); }
+    .topic-check:checked { border-color: var(--green); background: var(--green); box-shadow: 0 4px 12px rgba(16,185,129,.2); }
+    .topic-check:checked::after { content: ''; width: 6px; height: 11px; margin-top: -2px; border: solid #05251d; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .topic-title { margin: 10px 0 9px; color: #e7eef8; font-size: 11px; font-weight: 700; line-height: 1.48; letter-spacing: -.12px; transition: color .2s ease; }
+    .completed .topic-title { color: #a8d8ca; text-decoration: line-through; text-decoration-color: rgba(16,185,129,.65); text-decoration-thickness: 1.5px; }
+    .topic-footer { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,.10); }
+    .duration { display: inline-flex; align-items: center; gap: 4px; color: #a8b8cc; font-size: 9px; font-weight: 600; white-space: nowrap; }
+    .duration svg { width: 11px; height: 11px; color: var(--blue); }
+    .completed .duration svg { color: var(--green); }
+    .move-button {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 5px; border: 0; border-radius: 6px;
+      color: #8194ad; background: transparent; cursor: pointer; font-size: 9px; font-weight: 700; white-space: nowrap; transition: .18s ease;
+    }
+    .move-button:hover { color: #b9eaff; background: rgba(56,189,248,.09); }
+    .move-button svg { width: 11px; height: 11px; }
+    .flex-day-card { padding: 13px 11px; border: 1px dashed rgba(245,185,66,.25); border-radius: 12px; background: rgba(245,185,66,.035); }
+    .flex-day-icon { display: grid; place-items: center; width: 29px; height: 29px; margin-bottom: 10px; border-radius: 9px; color: #f5ca77; background: rgba(245,185,66,.10); }
+    .flex-day-icon svg { width: 15px; height: 15px; }
+    .flex-day-card strong { display: block; margin-bottom: 5px; color: #e8d6b2; font-size: 10px; line-height: 1.45; }
+    .flex-day-card p { margin: 0; color: #a89c84; font-size: 9px; line-height: 1.55; }
+    .flex-day-note { display: block; margin-top: 10px; color: #bca26c; font-size: 9px; font-weight: 700; }
+
+    .below-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-top: 13px; }
+    .info-panel { display: flex; align-items: flex-start; gap: 11px; padding: 14px 15px; border: 1px solid var(--line); border-radius: 14px; background: rgba(17,29,47,.57); }
+    .info-icon { display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px; color: var(--blue); background: var(--blue-soft); }
+    .info-icon svg { width: 15px; height: 15px; }
+    .info-panel strong { display: block; margin: 1px 0 3px; color: #cdd9e8; font-size: 10px; }
+    .info-panel p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 10; max-width: min(390px, calc(100vw - 32px));
+      padding: 12px 15px; border: 1px solid rgba(16,185,129,.25); border-radius: 12px;
+      color: #d9f8ed; background: #12352f; box-shadow: var(--shadow); font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transform: translateY(10px); transition: .22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .file-input { display: none; }
+    .footer { display: flex; justify-content: space-between; gap: 15px; margin: 22px 2px 0; color: #62758f; font-size: 10px; }
+    .footer strong { color: #91a3ba; font-weight: 600; }
+
+    @media (max-width: 1050px) {
+      .overview-card { grid-template-columns: minmax(210px, 1fr) minmax(260px, 1.4fr); }
+      .stat-block { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 0 0; border-top: 1px solid var(--line); border-left: 0; }
+      .stat-block strong { margin: 0; font-size: 22px; }
+      .stat-block small { margin: 0; }
+    }
+    @media (max-width: 700px) {
+      .app-shell { padding: 22px 13px 30px; }
+      .topbar { align-items: flex-start; flex-direction: column; gap: 15px; margin-bottom: 25px; }
+      .toolbar { width: 100%; justify-content: flex-start; }
+      .tool-button { min-height: 36px; padding: 0 10px; font-size: 11px; }
+      .welcome-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .welcome-row h2 { font-size: 25px; }
+      .overview-card { grid-template-columns: 1fr; gap: 17px; padding: 17px; }
+      .stat-block { grid-column: auto; }
+      .week-label strong { font-size: 15px; }
+      .schedule-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .days-viewport { overflow: visible; padding: 0; }
+      .days-grid { grid-template-columns: 1fr; min-width: 0; gap: 10px; }
+      .day-column { min-height: 0; padding: 12px; }
+      .day-content { min-height: 0; }
+      .empty-day { min-height: 70px; }
+      .topic-card { padding: 12px; }
+      .topic-title { font-size: 12px; }
+      .below-grid { grid-template-columns: 1fr; }
+      .footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h7"/><path d="m14.5 15 1.8 1.8 3.7-4"/></svg>
+        </div>
+        <div class="brand-copy">
+          <h1>Akıllı YKS <span style="color:var(--blue)">/</span> Konu Takip</h1>
+          <p>Planını takip et, ritmini kendin belirle.</p>
+        </div>
+      </div>
+      <nav class="toolbar" aria-label="Veri ve plan işlemleri">
+        <button class="tool-button" id="exportBtn" type="button" title="İlerleme verilerini JSON olarak indir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
+          Yedek Al
+        </button>
+        <button class="tool-button" id="importBtn" type="button" title="Daha önce aldığın JSON yedeğini yükle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M5 17v3h14v-3"/></svg>
+          Yedek Yükle
+        </button>
+        <button class="tool-button danger" id="resetBtn" type="button" title="Tamamlanma ve taşıma bilgilerini sıfırla">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          İlerlemeyi Sıfırla
+        </button>
+      </nav>
+      <input class="file-input" id="importFile" type="file" accept=".json,application/json">
+    </header>
+
+    <section class="welcome-row" aria-labelledby="pageTitle">
+      <div>
+        <p class="eyebrow">Kişisel çalışma panelin</p>
+        <h2 id="pageTitle">Bugün küçük bir adım, yarın büyük fark.</h2>
+        <p class="subcopy">Saatlere değil, tamamladığın konulara odaklan. Planın gerektiğinde seninle birlikte değişsin.</p>
+      </div>
+      <div class="start-pill"><span class="dot"></span> Başlangıç: 21 Aralık 2026</div>
+    </section>
+
+    <section class="overview-card" aria-label="Haftalık ilerleme özeti">
+      <div class="week-selector">
+        <button class="week-nav" id="prevWeek" type="button" aria-label="Önceki hafta">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="week-label">
+          <small>Hafta seçici</small>
+          <strong id="weekTitle">1. Hafta</strong>
+          <span id="weekRange">21 Aralık - 27 Aralık 2026</span>
+        </div>
+        <button class="week-nav" id="nextWeek" type="button" aria-label="Sonraki hafta">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="progress-area">
+        <div class="progress-head"><span>Bu haftanın konu ilerlemesi</span><strong id="weekPercent">%0</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Haftalık tamamlanma oranı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="weekProgress"><div class="progress-fill" id="weekProgressFill"></div></div>
+        <div class="progress-caption"><span id="weekCount">0 / 0 konu tamamlandı</span><span>Haftalık hedef</span></div>
+      </div>
+      <div class="stat-block">
+        <span>Genel ilerleme</span>
+        <strong id="overallPercent">%0</strong>
+        <small id="overallCount">0 / 0 konu tamamlandı</small>
+      </div>
+    </section>
+
+    <section aria-labelledby="scheduleTitle">
+      <div class="schedule-heading">
+        <div>
+          <h3 id="scheduleTitle">Haftalık çalışma akışı</h3>
+          <p>Kartları sürükleyerek başka bir güne bırakabilir veya ertesi güne kaydırabilirsin.</p>
+        </div>
+        <div class="legend" aria-label="Durum açıklamaları">
+          <span class="legend-item"><span class="legend-dot"></span> Planlandı</span>
+          <span class="legend-item"><span class="legend-dot done"></span> Tamamlandı</span>
+        </div>
+      </div>
+      <div class="days-viewport">
+        <div class="days-grid" id="daysGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="below-grid" aria-label="Çalışma önerileri">
+      <div class="info-panel">
+        <div class="info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 7.7 8 9 4.6-1.3 8-4 8-9V7z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div>
+        <div><strong>Esnek plan, sürdürülebilir tempo</strong><p>Önerilen süreler yaklaşık çalışma yükünü gösterir; zorlandığın konuyu bölmekten veya başka güne taşımaktan çekinme. Taşınan kartların yeni konumu otomatik kaydedilir.</p></div>
+      </div>
+      <div class="info-panel">
+        <div class="info-icon" aria-hidden="true" style="color:var(--amber);background:rgba(245,185,66,.10)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <div><strong>Pazar: genel tekrar ve eksik kapama</strong><p>Pazar günleri yeni konu yükü planlanmaz. Haftanın konularını gözden geçirmek, yanlışları sınıflandırmak ve eksikleri tamamlamak için serbest bırakılır.</p></div>
+      </div>
+    </section>
+
+    <footer class="footer"><span><strong>Akıllı YKS</strong> · Verilerin bu tarayıcıda saklanır.</span><span>Başlangıç tarihi: 21.12.2026 · Ders: AYT Matematik</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /*
+      YENİ DERS EKLEME:
+      LESSONS dizisine yeni nesneler ekleyebilirsin.
+      Her kayıt: id (benzersiz), subject (ders etiketi), title (kart başlığı),
+      duration (saat cinsinden öneri), dayOffset (21.12.2026'dan itibaren gün).
+      İleride AYT Fizik, AYT Kimya, TYT Türkçe ve TYT Matematik için
+      subject alanını değiştirmen yeterlidir. Uzun konuları ayrı kartlara böl.
+    */
+    const START_DATE = new Date(2026, 11, 21, 12, 0, 0); // 21 Aralık 2026 Pazartesi
+    const STORAGE_KEY = 'akilliYKS_tracker_v1';
+    const APP_ID = 'akilli-yks-konu-takip';
+    const DAY_NAMES = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+    const LESSONS = [
+      { id: 'fonk-uygulamalar', subject: 'AYT Matematik', title: 'Fonksiyonlar ile İlgili Uygulamalar', duration: 2, dayOffset: 0 },
+      { id: 'ikinci-derece-fonk-1', subject: 'AYT Matematik', title: 'İkinci Dereceden Fonksiyon ve Grafikleri · Bölüm 1 (Parabolün Yapısı ve Temel Özellikler)', duration: 2, dayOffset: 1 },
+      { id: 'ikinci-derece-fonk-2', subject: 'AYT Matematik', title: 'İkinci Dereceden Fonksiyon ve Grafikleri · Bölüm 2 (Grafik Yorumlama ve Soru Pekiştirme)', duration: 1.5, dayOffset: 2 },
+      { id: 'fonksiyon-donusumleri', subject: 'AYT Matematik', title: 'Fonksiyon Dönüşümleri', duration: 1.5, dayOffset: 2 },
+      { id: 'ikinci-derece-sistem', subject: 'AYT Matematik', title: 'İkinci Dereceden İki Bilinmeyenli Denklem Sistemleri', duration: 2, dayOffset: 3 },
+      { id: 'ikinci-derece-esitsizlik', subject: 'AYT Matematik', title: 'İkinci Dereceden Bir Bilinmeyenli Eşitsizlikler', duration: 1.75, dayOffset: 4 },
+      { id: 'ikinci-derece-esitsizlik-sistem', subject: 'AYT Matematik', title: 'İkinci Dereceden Bir Bilinmeyenli Eşitsizlik Sistemleri', duration: 1.5, dayOffset: 5 },
+
+      { id: 'kosullu-olasilik', subject: 'AYT Matematik', title: 'Koşullu Olasılık', duration: 1.25, dayOffset: 7 },
+      { id: 'deneysel-teorik-olasilik', subject: 'AYT Matematik', title: 'Deneysel ve Teorik Olasılık', duration: 1.5, dayOffset: 8 },
+      { id: 'yonlu-acilar', subject: 'AYT Matematik', title: 'Yönlü Açılar', duration: 1, dayOffset: 8 },
+      { id: 'trig-fonk-1', subject: 'AYT Matematik', title: 'Trigonometrik Fonksiyonlar · Bölüm 1 (Birim Çember, Tanım ve Grafikler)', duration: 2.5, dayOffset: 9 },
+      { id: 'trig-fonk-2', subject: 'AYT Matematik', title: 'Trigonometrik Fonksiyonlar · Bölüm 2 (Periyot, İşaret ve Soru Çözümü)', duration: 2, dayOffset: 10 },
+      { id: 'trig-formuller-1', subject: 'AYT Matematik', title: 'Toplam-Fark ve İki Kat Açı Formülleri · Bölüm 1 (Formüller ve Temel Uygulamalar)', duration: 2, dayOffset: 11 },
+      { id: 'trig-formuller-2', subject: 'AYT Matematik', title: 'Toplam-Fark ve İki Kat Açı Formülleri · Bölüm 2 (Dönüşümler ve Karma Sorular)', duration: 1.75, dayOffset: 12 },
+
+      { id: 'trig-denklemler-1', subject: 'AYT Matematik', title: 'Trigonometrik Denklemler · Bölüm 1 (Temel Denklem Tipleri)', duration: 2, dayOffset: 14 },
+      { id: 'trig-denklemler-2', subject: 'AYT Matematik', title: 'Trigonometrik Denklemler · Bölüm 2 (Genel Çözüm ve Karma Test)', duration: 1.5, dayOffset: 15 },
+      { id: 'ustel-fonksiyon', subject: 'AYT Matematik', title: 'Üstel Fonksiyon', duration: 2, dayOffset: 16 },
+      { id: 'logaritma-fonksiyon', subject: 'AYT Matematik', title: 'Logaritma Fonksiyonu', duration: 2, dayOffset: 17 },
+      { id: 'ustel-log-denklem-1', subject: 'AYT Matematik', title: 'Üstel, Logaritmik Denklemler ve Eşitsizlikler · Bölüm 1 (Denklem Çözüm Yöntemleri)', duration: 2, dayOffset: 18 },
+      { id: 'ustel-log-denklem-2', subject: 'AYT Matematik', title: 'Üstel, Logaritmik Denklemler ve Eşitsizlikler · Bölüm 2 (Eşitsizlikler ve Karma Test)', duration: 1.5, dayOffset: 19 },
+
+      { id: 'gercek-sayi-dizileri', subject: 'AYT Matematik', title: 'Gerçek Sayı Dizileri', duration: 1.5, dayOffset: 21 },
+      { id: 'limit-sureklilik-1', subject: 'AYT Matematik', title: 'Limit ve Süreklilik · Bölüm 1 (Limit Kavramı ve İşlemler)', duration: 2, dayOffset: 21 },
+      { id: 'limit-sureklilik-2', subject: 'AYT Matematik', title: 'Limit ve Süreklilik · Bölüm 2 (Süreklilik, Grafik ve Soru Çözümü)', duration: 2, dayOffset: 22 },
+      { id: 'turev-anlik-degisim-1', subject: 'AYT Matematik', title: 'Anlık Değişim Oranı ve Türev · Bölüm 1 (Anlık Değişim ve Türev Tanımı)', duration: 2.5, dayOffset: 23 },
+      { id: 'turev-anlik-degisim-2', subject: 'AYT Matematik', title: 'Anlık Değişim Oranı ve Türev · Bölüm 2 (Türev Alma Kuralları ve Uygulama)', duration: 2, dayOffset: 24 },
+      { id: 'turev-uygulamalar-1', subject: 'AYT Matematik', title: 'Türevin Uygulamaları · Bölüm 1 (Artan-Azalan, Ekstremum ve Grafik)', duration: 2.5, dayOffset: 25 },
+      { id: 'turev-uygulamalar-2', subject: 'AYT Matematik', title: 'Türevin Uygulamaları · Bölüm 2 (Optimizasyon ve Karma Soru Çözümü)', duration: 2, dayOffset: 26 },
+
+      { id: 'belirsiz-integral-1', subject: 'AYT Matematik', title: 'Belirsiz İntegral · Bölüm 1 (Temel Kurallar ve Ters Türev)', duration: 2, dayOffset: 28 },
+      { id: 'belirsiz-integral-2', subject: 'AYT Matematik', title: 'Belirsiz İntegral · Bölüm 2 (İşlem Becerisi ve Soru Pekiştirme)', duration: 1.75, dayOffset: 29 },
+      { id: 'belirli-integral-1', subject: 'AYT Matematik', title: 'Belirli İntegral ve Uygulamaları · Bölüm 1 (Belirli İntegral ve Alan)', duration: 2.5, dayOffset: 30 },
+      { id: 'belirli-integral-2', subject: 'AYT Matematik', title: 'Belirli İntegral ve Uygulamaları · Bölüm 2 (Alan Problemleri ve Karma Test)', duration: 2, dayOffset: 31 },
+      { id: 'dogrunun-analitik-incelenmesi', subject: 'AYT Matematik', title: 'Doğrunun Analitik İncelenmesi', duration: 2, dayOffset: 32 },
+      { id: 'cemberin-analitik-incelenmesi', subject: 'AYT Matematik', title: 'Çemberin Analitik İncelenmesi', duration: 2.25, dayOffset: 33 },
+
+      { id: 'analitik-duzlem-donusum', subject: 'AYT Matematik', title: 'Analitik Düzlemde Temel Dönüşümler', duration: 1.5, dayOffset: 35 },
+      { id: 'cember-temel-elemanlar', subject: 'AYT Matematik', title: 'Çemberin Temel Elemanları', duration: 1.5, dayOffset: 36 },
+      { id: 'cember-acilar', subject: 'AYT Matematik', title: 'Çemberde Açılar', duration: 1.5, dayOffset: 37 },
+      { id: 'cember-teget', subject: 'AYT Matematik', title: 'Çemberde Teğet', duration: 1.5, dayOffset: 38 },
+      { id: 'daire-cevre-alan', subject: 'AYT Matematik', title: 'Dairenin Çevresi ve Alanı', duration: 1.5, dayOffset: 39 },
+      { id: 'kati-cisimler', subject: 'AYT Matematik', title: 'Katı Cisimler', duration: 2.5, dayOffset: 40 }
+    ];
+
+    const $ = (selector) => document.querySelector(selector);
+    const daysGrid = $('#daysGrid');
+    const toast = $('#toast');
+    let toastTimer = null;
+    let draggedLessonId = null;
+
+    function defaultState() {
+      return { version: 1, weekIndex: 0, completions: {}, positions: {} };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return defaultState();
+        return {
+          version: 1,
+          weekIndex: Number.isInteger(parsed.weekIndex) && parsed.weekIndex >= 0 ? parsed.weekIndex : 0,
+          completions: parsed.completions && typeof parsed.completions === 'object' ? parsed.completions : {},
+          positions: parsed.positions && typeof parsed.positions === 'object' ? parsed.positions : {}
+        };
+      } catch (error) {
+        console.warn('Kayıtlı plan okunamadı:', error);
+        return defaultState();
+      }
+    }
+
+    let appState = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (error) {
+        console.warn('Tarayıcı hafızasına kayıt yapılamadı:', error);
+        showToast('Tarayıcı kaydı yapılamadı. Depolama iznini kontrol et.');
+      }
+    }
+
+    function getLessonDay(lesson) {
+      const movedDay = appState.positions[lesson.id];
+      return Number.isInteger(movedDay) && movedDay >= 0 ? movedDay : lesson.dayOffset;
+    }
+
+    function isCompleted(lesson) {
+      return appState.completions[lesson.id] === true;
+    }
+
+    function formatDate(date, options = { day: 'numeric', month: 'long' }) {
+      return new Intl.DateTimeFormat('tr-TR', options).format(date);
+    }
+
+    function dateAtOffset(offset) {
+      const date = new Date(START_DATE);
+      date.setDate(date.getDate() + offset);
+      return date;
+    }
+
+    function formatRange(start, end) {
+      const sameYear = start.getFullYear() === end.getFullYear();
+      const sameMonth = sameYear && start.getMonth() === end.getMonth();
+      if (sameMonth) {
+        return `${start.getDate()} - ${end.getDate()} ${formatDate(end, { month: 'long' })} ${end.getFullYear()}`;
+      }
+      const startText = `${start.getDate()} ${formatDate(start, { month: 'long' })}`;
+      const endText = `${end.getDate()} ${formatDate(end, { month: 'long' })}`;
+      return `${startText} - ${endText} ${sameYear ? end.getFullYear() : `${start.getFullYear()} / ${end.getFullYear()}`}`;
+    }
+
+    function getTodayOffset() {
+      const today = new Date();
+      const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const startMidnight = new Date(START_DATE.getFullYear(), START_DATE.getMonth(), START_DATE.getDate());
+      return Math.round((todayMidnight - startMidnight) / 86400000);
+    }
+
+    function durationLabel(hours) {
+      const value = Number.isInteger(hours) ? String(hours) : String(hours).replace('.', ',');
+      return `~${value} saat`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function getWeekLessons(weekIndex) {
+      const weekStart = weekIndex * 7;
+      const weekEnd = weekStart + 6;
+      return LESSONS.filter((lesson) => {
+        const day = getLessonDay(lesson);
+        return day >= weekStart && day <= weekEnd;
+      });
+    }
+
+    function getMaxWeekIndex() {
+      const maxDay = LESSONS.reduce((max, lesson) => Math.max(max, getLessonDay(lesson)), 0);
+      return Math.max(0, Math.ceil((maxDay + 1) / 7) - 1);
+    }
+
+    function updateOverview() {
+      const weekIndex = appState.weekIndex;
+      const weekStartOffset = weekIndex * 7;
+      const weekStart = dateAtOffset(weekStartOffset);
+      const weekEnd = dateAtOffset(weekStartOffset + 6);
+      const weekLessons = getWeekLessons(weekIndex);
+      const weekDone = weekLessons.filter(isCompleted).length;
+      const weekTotal = weekLessons.length;
+      const weekPercent = weekTotal ? Math.round((weekDone / weekTotal) * 100) : 0;
+      const allDone = LESSONS.filter(isCompleted).length;
+      const overallPercent = LESSONS.length ? Math.round((allDone / LESSONS.length) * 100) : 0;
+
+      $('#weekTitle').textContent = `${weekIndex + 1}. Hafta`;
+      $('#weekRange').textContent = formatRange(weekStart, weekEnd);
+      $('#weekPercent').textContent = `%${weekPercent}`;
+      $('#weekCount').textContent = `${weekDone} / ${weekTotal} konu tamamlandı`;
+      $('#weekProgressFill').style.width = `${weekPercent}%`;
+      $('#weekProgress').setAttribute('aria-valuenow', String(weekPercent));
+      $('#overallPercent').textContent = `%${overallPercent}`;
+      $('#overallCount').textContent = `${allDone} / ${LESSONS.length} konu tamamlandı`;
+      $('#prevWeek').disabled = weekIndex === 0;
+      $('#nextWeek').disabled = weekIndex >= getMaxWeekIndex();
+    }
+
+    function renderLesson(lesson) {
+      const done = isCompleted(lesson);
+      return `
+        <article class="topic-card${done ? ' completed' : ''}" draggable="true" data-lesson-id="${escapeHtml(lesson.id)}" aria-label="${escapeHtml(lesson.title)}">
+          <div class="topic-topline"><span class="subject-tag">${escapeHtml(lesson.subject)}</span></div>
+          <input class="topic-check" type="checkbox" aria-label="${escapeHtml(lesson.title)} tamamlandı" data-action="toggle" data-lesson-id="${escapeHtml(lesson.id)}" ${done ? 'checked' : ''}>
+          <h4 class="topic-title">${escapeHtml(lesson.title)}</h4>
+          <div class="topic-footer">
+            <span class="duration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${durationLabel(lesson.duration)}</span>
+            <button class="move-button" type="button" data-action="move" data-lesson-id="${escapeHtml(lesson.id)}" title="Konuyu ertesi güne taşı">
+              Ertesi güne kaydır
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </article>`;
+    }
+
+    function renderDay(dayOffset, dayIndex, todayOffset) {
+      const date = dateAtOffset(dayOffset);
+      const isToday = dayOffset === todayOffset;
+      const isSunday = dayIndex === 6;
+      const lessons = LESSONS
+        .filter((lesson) => getLessonDay(lesson) === dayOffset)
+        .sort((a, b) => a.title.localeCompare(b.title, 'tr'));
+      const doneCount = lessons.filter(isCompleted).length;
+      let badge = '';
+      if (isToday) badge = '<span class="day-badge today">BUGÜN</span>';
+      else if (isSunday) badge = '<span class="day-badge sunday">ESNEK GÜN</span>';
+      else if (lessons.length) badge = `<span class="day-badge">${doneCount}/${lessons.length} TAMAM</span>`;
+
+      let content = '';
+      if (isSunday) {
+        content += `
+          <div class="flex-day-card">
+            <div class="flex-day-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 3v4m8-4v4M4 9h16"/><path d="m9 14 2 2 4-4"/></svg></div>
+            <strong>Haftalık Genel Tekrar, Eksik Kapama ve Soru Çözüm Günü</strong>
+            <p>Yeni konu zorunluluğu yok. Yanlış analizi yap, hafta içinden kalan konuları tamamla ve ihtiyaç duyduğun alana zaman ayır.</p>
+            <span class="flex-day-note">ESNEK · SAAT SINIRI YOK</span>
+          </div>`;
+      }
+      content += lessons.length ? lessons.map(renderLesson).join('') : (!isSunday ? `
+        <div class="empty-day"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4m10-4v4M4 9h16"/><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 13h3m2 0h3m-8 4h3"/></svg><div>Bu gün için planlanmış<br>konu bulunmuyor.</div></div></div>` : '');
+
+      return `
+        <section class="day-column${isToday ? ' is-today' : ''}${isSunday ? ' is-sunday' : ''}" data-day-offset="${dayOffset}" tabindex="0" aria-label="${DAY_NAMES[dayIndex]} günü">
+          <header class="day-header">
+            <div><h4 class="day-name">${DAY_NAMES[dayIndex]}</h4><span class="day-date">${formatDate(date, { day: 'numeric', month: 'long' })}</span></div>
+            ${badge}
+          </header>
+          <div class="day-content">${content}</div>
+        </section>`;
+    }
+
+    function renderWeek() {
+      updateOverview();
+      const firstDay = appState.weekIndex * 7;
+      const todayOffset = getTodayOffset();
+      daysGrid.innerHTML = Array.from({ length: 7 }, (_, dayIndex) => renderDay(firstDay + dayIndex, dayIndex, todayOffset)).join('');
+    }
+
+    function setWeek(nextWeek) {
+      const bounded = Math.max(0, Math.min(getMaxWeekIndex(), nextWeek));
+      if (bounded === appState.weekIndex) return;
+      appState.weekIndex = bounded;
+      saveState();
+      renderWeek();
+    }
+
+    function toggleLesson(id, checked) {
+      const lesson = LESSONS.find((item) => item.id === id);
+      if (!lesson) return;
+      appState.completions[id] = Boolean(checked);
+      saveState();
+      renderWeek();
+      showToast(checked ? 'Konu tamamlandı olarak işaretlendi.' : 'Konu yeniden yapılacaklar listesine alındı.');
+    }
+
+    function moveLesson(id, targetDay) {
+      const lesson = LESSONS.find((item) => item.id === id);
+      if (!lesson || !Number.isInteger(targetDay) || targetDay < 0) return;
+      const currentDay = getLessonDay(lesson);
+      if (currentDay === targetDay) return;
+      appState.positions[id] = targetDay;
+      const newWeek = Math.floor(targetDay / 7);
+      appState.weekIndex = Math.max(0, Math.min(getMaxWeekIndex(), newWeek));
+      saveState();
+      renderWeek();
+      const targetDate = dateAtOffset(targetDay);
+      showToast(`Konu ${formatDate(targetDate, { day: 'numeric', month: 'long' })} tarihine taşındı.`);
+    }
+
+    function exportBackup() {
+      const backup = {
+        app: APP_ID,
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        weekIndex: appState.weekIndex,
+        completions: appState.completions,
+        positions: appState.positions
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `akilli-yks-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast('JSON yedeğin indirilmeye hazır.');
+    }
+
+    function importBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const backup = JSON.parse(String(reader.result));
+          if (!backup || typeof backup !== 'object' || backup.app !== APP_ID || !backup.completions || !backup.positions) {
+            throw new Error('Bu dosya Akıllı YKS yedeği olarak tanınmadı.');
+          }
+          const validIds = new Set(LESSONS.map((lesson) => lesson.id));
+          const completions = {};
+          const positions = {};
+          Object.entries(backup.completions).forEach(([id, value]) => {
+            if (validIds.has(id) && typeof value === 'boolean') completions[id] = value;
+          });
+          Object.entries(backup.positions).forEach(([id, value]) => {
+            if (validIds.has(id) && Number.isInteger(value) && value >= 0) positions[id] = value;
+          });
+          appState = {
+            version: 1,
+            weekIndex: Number.isInteger(backup.weekIndex) && backup.weekIndex >= 0 ? backup.weekIndex : 0,
+            completions,
+            positions
+          };
+          appState.weekIndex = Math.min(appState.weekIndex, getMaxWeekIndex());
+          saveState();
+          renderWeek();
+          showToast('Yedek başarıyla yüklendi.');
+        } catch (error) {
+          console.error(error);
+          showToast(error.message || 'Yedek dosyası okunamadı.');
+        }
+        $('#importFile').value = '';
+      };
+      reader.onerror = () => showToast('Dosya okunurken bir hata oluştu.');
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function resetProgress() {
+      const confirmed = window.confirm('Tamamlanma durumları, taşınan konular ve seçili hafta sıfırlansın mı? Bu işlem geri alınamaz. Önce Yedek Al seçeneğini kullanabilirsin.');
+      if (!confirmed) return;
+      appState = defaultState();
+      saveState();
+      renderWeek();
+      showToast('İlerleme sıfırlandı.');
+    }
+
+    // Haftalar arası gezinme
+    $('#prevWeek').addEventListener('click', () => setWeek(appState.weekIndex - 1));
+    $('#nextWeek').addEventListener('click', () => setWeek(appState.weekIndex + 1));
+
+    // Araçlar
+    $('#exportBtn').addEventListener('click', exportBackup);
+    $('#importBtn').addEventListener('click', () => $('#importFile').click());
+    $('#importFile').addEventListener('change', (event) => importBackup(event.target.files && event.target.files[0]));
+    $('#resetBtn').addEventListener('click', resetProgress);
+
+    // Checkbox ve kart düğmeleri için olay delegasyonu
+    daysGrid.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('input[data-action="toggle"]');
+      if (checkbox) toggleLesson(checkbox.dataset.lessonId, checkbox.checked);
+    });
+
+    daysGrid.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-action="move"]');
+      if (!button) return;
+      const lesson = LESSONS.find((item) => item.id === button.dataset.lessonId);
+      if (lesson) moveLesson(lesson.id, getLessonDay(lesson) + 1);
+    });
+
+    // Masaüstünde sürükle-bırak; mobilde kart üzerindeki taşıma düğmesi kullanılabilir.
+    daysGrid.addEventListener('dragstart', (event) => {
+      const card = event.target.closest('.topic-card[draggable="true"]');
+      if (!card) return;
+      draggedLessonId = card.dataset.lessonId;
+      card.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', draggedLessonId);
+    });
+
+    daysGrid.addEventListener('dragend', (event) => {
+      const card = event.target.closest('.topic-card');
+      if (card) card.classList.remove('dragging');
+      daysGrid.querySelectorAll('.day-column.drag-over').forEach((column) => column.classList.remove('drag-over'));
+      draggedLessonId = null;
+    });
+
+    daysGrid.addEventListener('dragover', (event) => {
+      const column = event.target.closest('.day-column');
+      if (!column) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      column.classList.add('drag-over');
+    });
+
+    daysGrid.addEventListener('dragleave', (event) => {
+      const column = event.target.closest('.day-column');
+      if (column && !column.contains(event.relatedTarget)) column.classList.remove('drag-over');
+    });
+
+    daysGrid.addEventListener('drop', (event) => {
+      const column = event.target.closest('.day-column');
+      if (!column) return;
+      event.preventDefault();
+      column.classList.remove('drag-over');
+      const id = event.dataTransfer.getData('text/plain') || draggedLessonId;
+      const targetDay = Number(column.dataset.dayOffset);
+      if (id) moveLesson(id, targetDay);
+    });
+
+    renderWeek();
+  </script>
+</body>
+</html>
